@@ -219,7 +219,7 @@ Pour garantir une erreur $\epsilon$, il faut $K=\Big\lceil\dfrac{\log\frac{2R_{\
 <li>Arrêt : $\|v_{k+1}-v_k\|<\epsilon\frac{1-\gamma}\gamma$ garantit $\|v_{k+1}-v^*\|<\epsilon$.</li></ul></div>`,
       },
       {
-        id: 'rl-pi', title: 'Policy iteration', slides: 'RL1 78-90',
+        id: 'rl-pi', title: 'Policy iteration', slides: 'RL1 78-90 ; RL1 Latest 91-93',
         summary: 'Alterner évaluation (résoudre vπk, sans max) et amélioration gloutonne. Théorème d’amélioration : suite monotone, convergence souvent en très peu d’itérations.',
         fiche: R`
 <p><b>L’idée</b> : au lieu d’itérer sur les valeurs, on itère sur les <b>politiques</b>. On calcule exactement ce que vaut la politique actuelle, puis on la remplace par celle qui choisit partout la meilleure action selon ces valeurs. On recommence jusqu’à ce que plus rien ne change.</p>
@@ -243,6 +243,19 @@ La politique gloutonne vérifie l’hypothèse par construction ($q_\pi(s,\pi'(s
 <li>Sur un MDP fini, il y a un nombre fini de politiques déterministes et chaque tour améliore strictement tant que la politique change : l’algorithme s’arrête en un nombre fini de tours.</li>
 <li><b>Programmation dynamique asynchrone</b> : value et policy iteration balaient tout l’ensemble des états. Les méthodes asynchrones mettent à jour en place, sans balayage systématique, en ordonnant les mises à jour pour propager l’information efficacement et en se concentrant sur les états utiles à l’agent.</li>
 <li><b>Living reward</b> (TP GridWorld) : si l’agent met trop de temps à sortir, on ajoute à chaque transition sans récompense une petite récompense négative : −0,01 (il a tout son temps) ou −2 (« dépêche-toi »). Le <a class="link" href="#course/tp4-analyse">TP4</a> étudie l’effet de ces paramètres.</li></ul>
+<h4>Itération de politique généralisée (GPI, RL1 Latest, slide 91)</h4>
+<p>Policy iteration attend que l’évaluation soit <b>exacte</b> avant d’améliorer. Ce n’est pas nécessaire : on peut <b>entrelacer</b> une évaluation partielle (quelques balayages, voire un seul) et une amélioration gloutonne. Les deux processus se tirent l’un l’autre : l’évaluation rapproche $v$ de $v^\pi$ ; l’amélioration rend $\pi$ gloutonne par rapport à $v$, ce qui rend $v$ de nouveau inexacte.</p>
+<div class="thm"><b>Pourquoi la stabilisation donne l’optimum</b> : si plus rien ne bouge, $v=v^\pi$ (l’évaluation est stable) et $\pi$ est gloutonne par rapport à $v$ (l’amélioration est stable). Donc $v(s)=\max_a\sum_{s'}T(s,a,s')[R(s,a,s')+\gamma v(s')]$ : c’est l’équation d’optimalité de Bellman, dont $v^*$ est l’unique solution. $\pi$ est optimale.</div>
+<ul><li>Policy iteration : évaluation complète entre deux améliorations (un extrême).</li>
+<li>Value iteration : <b>un seul</b> balayage d’évaluation, fondu avec l’amélioration dans le $\max$ (l’autre extrême).</li>
+<li>Presque tout le reste du cours est de la GPI : Monte-Carlo et SARSA avec amélioration ε-greedy, q-learning, actor-critic (le critique évalue, l’acteur améliore).</li></ul>
+<h4>Value iteration contre policy iteration (slide 92)</h4>
+<table><tr><th></th><th>Value iteration</th><th>Policy iteration</th></tr>
+<tr><td>Un tour</td><td>met à jour les valeurs et, implicitement, la politique (le max la recalcule)</td><td>plusieurs passes d’évaluation à politique fixe, puis une amélioration</td></tr>
+<tr><td>Coût d’une passe</td><td>$O(|\mathcal S|^2|\mathcal A|)$ : toutes les actions</td><td>évaluation $O(|\mathcal S|^2)$ (une action par état) ; l’amélioration coûte comme une passe de VI</td></tr>
+<tr><td>Nombre de tours</td><td>beaucoup ; convergence asymptotique, lente si $\gamma$ est proche de 1</td><td>peu (2 sur la voiture) ; arrêt exact en un nombre fini de tours</td></tr>
+<tr><td>Politique</td><td>non conservée pendant les itérations</td><td>explicite, meilleure à chaque tour jusqu’à l’arrêt</td></tr></table>
+<p><b>Les deux calculent la même chose</b> : les valeurs optimales. <b>Que décider</b> : un petit système linéaire à résoudre et peu de tours souhaités favorisent policy iteration ; beaucoup d’états ou d’actions, ou le besoin d’une approximation rapide, favorisent value iteration ou une GPI à évaluation tronquée.</p>
 <h4>Pièges</h4>
 <ul><li>L’évaluation n’a <b>pas de max</b> : on suit l’action imposée par $\pi_k$.</li>
 <li>En cas d’égalité dans l’argmax, garder l’action actuelle, sinon la politique peut osciller entre deux actions équivalentes et l’arrêt $\pi_{k+1}=\pi_k$ n’arrive jamais.</li>
@@ -379,7 +392,7 @@ $\lambda=0$ redonne TD(0) ; $\lambda$ proche de 1 se rapproche de Monte-Carlo (o
 <li>TD(λ) : entre TD(0) ($\lambda=0$) et Monte-Carlo ($\lambda\to1$).</li></ul></div>`,
       },
       {
-        id: 'rl-q', title: 'SARSA et q-learning', slides: 'RL2 37-49, RL3 3-4',
+        id: 'rl-q', title: 'SARSA et q-learning', slides: 'RL2 37-49, RL3 3-4 ; RL2 Latest 71-72, 76-79',
         summary: 'Apprendre q(s,a) plutôt que v(s). SARSA (on-policy) : cible r + γ q(s′,a′). q-learning (off-policy) : cible r + γ max q(s′,·). Convergence sous Σα = ∞, Σα² < ∞, visites infinies.',
         fiche: R`
 <p><b>L’idée</b> : connaître la valeur d’un état ne dit pas quelle action jouer sans modèle. On apprend donc directement la valeur de chaque couple (état, action) ; il suffit ensuite de choisir l’action de plus grande q-valeur. SARSA apprend la valeur de la politique qu’il suit ; le q-learning apprend celle de la politique optimale, quelle que soit la politique suivie.</p>
@@ -411,7 +424,23 @@ avec $\Delta(s,a)=[R(s,a,s')+\gamma\max_{a'}q(s',a')]-q(s,a)$. C’est une simpl
 <ul><li><b>Le taux d’apprentissage n’est pas constant.</b> Dans le théorème de convergence (slide 63), $\alpha_k(s,a)$ dépend du nombre $k$ de visites du couple $(s,a)$ et diminue au fil de l’apprentissage, par exemple $\alpha_k=1/k$. Les slides 59 à 61 écrivent $\alpha$ sans indice pour alléger. <b>Implication pour le TP4</b> : le code fourni garde $\alpha$ fixe (0,5 dans GridWorld, 0,2 pour PacMan), donc la garantie ne s’applique pas telle quelle ; les q-valeurs s’approchent de $q^*$ puis oscillent autour, avec une amplitude liée à $\alpha$. À écrire dans le rapport si tes valeurs bougent encore après beaucoup d’épisodes.</li>
 <li><b>« La politique π utilisée compte peu » est trompeur</b> (slide 64). On n’apprend qu’en observant le résultat de chaque coup réellement joué : c’est la politique suivie qui décide quelles options sont essayées, donc ce que l’agent finit par savoir sur les différentes actions et sur les stratégies qui marchent le mieux. Ce qui ne dépend pas de π, c’est la <b>règle de mise à jour</b> (la cible prend $\max_{a'}q(s',a')$, pas l’action jouée ensuite : c’est le sens d’« off-policy »). Une politique qui n’explore pas laisse des couples jamais visités, et l’hypothèse « chaque couple visité une infinité de fois » tombe.</li></ul></div>
 <p><b>Implémentation du cours</b> (RL3, slides 3 et 4) : une table <code>qVals</code> indexée par (état, action) ; <code>getValue</code> renvoie le max des q-valeurs, ou 0 s’il n’y a aucune action légale (état terminal) ; <code>update</code> calcule <code>sample = reward + discount * getValue(nextState)</code> puis <code>(1 - alpha) * qSa + alpha * sample</code> ; <code>getPolicy</code> départage les ex aequo au hasard. Le code se fait au <a class="link" href="#course/tp4-ql">TP4</a>.</p>
-<h4>3. Actor-critic (RL2 slide 49)</h4>
+<h4>3. SARSA contre q-learning : la falaise (RL2 Latest, slides 71-72)</h4>
+<p>Une grille relie un départ et une arrivée le long d’une <b>falaise</b> : chaque pas coûte −1, tomber coûte −100 et renvoie au départ. Les deux méthodes suivent une politique ε-greedy avec $\epsilon=0{,}1$.</p>
+<ul><li><b>q-learning</b> apprend le chemin <b>optimal</b>, le long du bord. Sa cible utilise $\max_{a'}q(s',a')$, la valeur de la politique gloutonne, qui ne fait jamais de faux pas. Mais l’agent, lui, explore : une fois sur dix il joue au hasard, et au bord du vide cela le fait tomber. Sa performance <b>en ligne</b> (la récompense récoltée pendant l’apprentissage) est donc moins bonne.</li>
+<li><b>SARSA</b> apprend un chemin <b>plus sûr</b>, à distance du bord. Sa cible utilise l’action $a'$ réellement jouée, y compris les coups exploratoires : il apprend la valeur de la politique ε-greedy, pour laquelle longer le vide est dangereux. Il tombe rarement et récolte plus en ligne.</li></ul>
+<div class="def"><b>Comment le lire</b> : q-learning répond à « que vaut le meilleur comportement ? », SARSA à « que vaut ce que je fais vraiment, exploration comprise ? ».<br>
+<b>Que décider</b> : si l’apprentissage a lieu dans le monde réel, où chaque erreur coûte (robot, patient), SARSA est plus prudent ; si seul le résultat final compte (simulation), q-learning vise directement l’optimum. Si $\epsilon$ décroît vers 0, les deux convergent vers le chemin optimal.</div>
+<h4>4. Biais de maximisation et double q-learning (RL2 Latest, slides 76-79)</h4>
+<p>Toutes les méthodes vues prennent un <b>max sur des valeurs estimées</b> comme estimation de la valeur maximale. En moyenne, le max d’estimations bruitées surestime :</p>
+$$\mathbb E\big[\max_a\hat q(s,a)\big]\ \ge\ \max_a\mathbb E\big[\hat q(s,a)\big].$$
+<p><b>Exemple</b> : dans un état, toutes les vraies valeurs $q(s,a)$ sont nulles. Les estimations $\hat q(s,a)$ sont bruitées, certaines au-dessus de 0, d’autres en dessous ; leur max est presque toujours positif. On a $\max_a\mathbb E[\hat q]=0$ mais $\mathbb E[\max_a\hat q]>0$ : un biais positif, injecté dans chaque cible du q-learning.</p>
+<p><b>Le MDP du cours</b> : deux états non terminaux A et B, départ en A. En A, « droite » termine avec une récompense 0 ; « gauche » mène en B, d’où de nombreuses actions terminent avec une récompense tirée de $\mathcal N(-0{,}1;\,1)$. Aller à gauche est donc mauvais en moyenne (−0,1). Pourtant, au début, le q-learning choisit gauche bien plus souvent que droite : la cible $\max_a\hat q(B,a)$ est gonflée par le bruit et fait croire que B rapporte quelque chose.</p>
+<div class="thm"><b>Double q-learning</b>. La cause du biais : on utilise les <b>mêmes échantillons</b> pour <b>choisir</b> l’action maximale et pour <b>estimer</b> sa valeur. On sépare les deux rôles en apprenant deux estimations indépendantes $Q_1$ et $Q_2$, chacune sur sa part des transitions (à chaque pas, on tire au sort celle qu’on met à jour) :
+<ul><li>$Q_1$ choisit l’action : $a^*=\arg\max_aQ_1(a)$ ;</li>
+<li>$Q_2$ l’évalue : $Q_2(a^*)$. Comme l’erreur de $Q_2$ est indépendante du choix fait par $Q_1$, $\mathbb E\big[Q_2(\arg\max_aQ_1(a))\big]=q(a^*)$ : l’estimation est sans biais.</li></ul>
+On recommence en échangeant les rôles. Mise à jour de $Q_1$ (forme de Sutton et Barto) : $Q_1(s,a)\leftarrow Q_1(s,a)+\alpha\big[r+\gamma\,Q_2\big(s',\arg\max_{a'}Q_1(s',a')\big)-Q_1(s,a)\big]$.</div>
+<p>Sur l’exemple A/B ($\epsilon=0{,}1$, $\alpha=0{,}1$, $\gamma=1$), le double q-learning cesse presque tout de suite de préférer gauche, alors que le q-learning met longtemps à s’en défaire. C’est la même idée que le <a class="link" href="#course/rl-dqn">double DQN</a>, où le réseau en ligne choisit et le réseau cible évalue.</p>
+<h4>5. Actor-critic (RL2 slide 49)</h4>
 <div class="def">Problème de Monte-Carlo et de TD(0) : la fonction de valeur ne dit pas quelle action prendre. On maintient en même temps un <b>acteur</b> (la politique, qui choisit les actions) et un <b>critique</b> (la fonction de valeur, qui les évalue) avec $\delta_t=R_{t+1}+\gamma v(s_{t+1})-v(s_t)$ : $\delta_t>0$, l’action a fait mieux que prévu, l’encourager ; $\delta_t<0$, la décourager. Hybride entre méthodes fondées sur la politique et sur la valeur, cadre très flexible repris en deep RL (fiche policy gradient).</div>
 <h4>Pièges</h4>
 <ul><li>SARSA : $a'$ est l’action <b>réellement</b> choisie, y compris quand elle est exploratoire. q-learning : le max, même si l’action suivante sera exploratoire.</li>
@@ -425,7 +454,7 @@ avec $\Delta(s,a)=[R(s,a,s')+\gamma\max_{a'}q(s',a')]-q(s,a)$. C’est une simpl
 <li>Exemple : même transition, SARSA 1,95, q-learning 3,3.</li></ul></div>`,
       },
       {
-        id: 'rl-explore', title: 'Exploration vs exploitation : ε-greedy, softmax', slides: 'RL2 50-58, RL3 5',
+        id: 'rl-explore', title: 'Exploration vs exploitation : ε-greedy, softmax', slides: 'RL2 50-58, RL3 5 ; RL2 Latest 65-70',
         summary: 'Glouton : n’explore jamais. ε-greedy : π(a*|s) = ε/m + 1 − ε. Softmax (Boltzmann) : p(a) ∝ exp(β q(a)), température τ = 1/β.',
         fiche: R`
 <p><b>L’idée</b> : jouer toujours l’action qui paraît la meilleure empêche de découvrir qu’une autre est meilleure. Il faut parfois essayer autre chose. ε-greedy le fait au hasard avec une petite probabilité ; softmax le fait en donnant plus de chances aux actions qui paraissent bonnes.</p>
@@ -435,6 +464,12 @@ avec $\Delta(s,a)=[R(s,a,s')+\gamma\max_{a'}q(s',a')]-q(s,a)$. C’est une simpl
 $$\pi(a\mid s)=\begin{cases}\dfrac\epsilon m+1-\epsilon&\text{si }a=\arg\max_{a'}q(s,a')\\[2mm]\dfrac\epsilon m&\text{sinon}\end{cases}$$
 $\epsilon$ doit être une petite probabilité. L’idée semble naïve, mais elle a des garanties théoriques d’amélioration de la politique.</div>
 <p><b>Savoir-faire</b> : $\epsilon=0{,}1$, $m=4$ actions. L’action gloutonne est jouée avec probabilité $0{,}1/4+0{,}9=0{,}925$, chacune des trois autres avec $0{,}025$. Vérification : $0{,}925+3\times0{,}025=1$. Le même mécanisme est étudié pour les bandits dans la fiche <a class="link" href="#course/bd-egreedy">ε-greedy des bandits</a>.</p>
+<div class="thm"><b>Théorème d’amélioration ε-greedy</b> (RL2 Latest, slide 68). Pour toute politique ε-greedy $\pi$, la politique ε-greedy $\pi'$ construite sur $q_\pi$ est une amélioration : $v_{\pi'}(s)\ge v_\pi(s)$ pour tout $s$.<br>
+Preuve, pour un pas, avec $m$ actions :
+$$q_\pi(s,\pi'(s))=\sum_a\pi'(a|s)\,q_\pi(s,a)=\frac\epsilon m\sum_aq_\pi(s,a)+(1-\epsilon)\max_aq_\pi(s,a)$$
+$$\ge\frac\epsilon m\sum_aq_\pi(s,a)+(1-\epsilon)\sum_a\frac{\pi(a|s)-\frac\epsilon m}{1-\epsilon}\,q_\pi(s,a)=\sum_a\pi(a|s)\,q_\pi(s,a)=v_\pi(s).$$
+L’inégalité vient de ce qu’un max dépasse toute moyenne pondérée. Les poids $\frac{\pi(a|s)-\epsilon/m}{1-\epsilon}$ somment à 1, et ils sont positifs <b>parce que $\pi$ est ε-greedy</b> (chaque action a au moins la probabilité $\epsilon/m$). On conclut avec le théorème d’amélioration de politique.</div>
+<p><b>Pourquoi c’est important</b> : on peut faire de la GPI sans jamais passer à une politique gloutonne pure, donc en continuant d’explorer, et chaque amélioration reste garantie. <b>La limite</b> : on converge vers la meilleure politique <b>ε-greedy</b>, pas vers la meilleure politique tout court, sauf si $\epsilon$ décroît vers 0.</p>
 <h4>1. Glouton contre ε-greedy (slides 53 et 54)</h4>
 <p>Sur un bandit à plusieurs bras, performance moyenne sur 2000 tâches : le glouton ne trouve l’action optimale que dans environ 1/3 des cas. Dans les autres, ses premiers essais de l’action optimale l’ont déçu et il ne l’a plus explorée. ε-greedy fait mieux parce qu’il continue d’explorer. En général, cela dépend de la variance des récompenses :</p>
 <ul><li>forte variance : ε-greedy meilleur ;</li>
@@ -692,6 +727,12 @@ $\delta_t>0$ : l’action doit être encouragée ; $\delta_t<0$ : découragée. 
       ['rl-pg', 'delta', R`Critique en deep actor-critic ?`, R`$\delta_t=R_{t+1}+\gamma q(s_{t+1},a,w)-q(s_t,a,w)$ = récompense reçue − récompense prédite ; le gradient remonte du critique vers l’acteur.`],
       ['rl-pg', 'continu', R`Pourquoi l’argmax sur $q$ pose-t-il problème pour des actions continues ?`, R`Il faudrait maximiser $q(s,a)$ sur un continuum d’actions à chaque pas ; on paramètre plutôt la politique $\pi(s,u)$ et on optimise $u$ par gradient.`],
       ['rl-pg', 'stochastique', R`Pourquoi vouloir une politique stochastique explicite ?`, R`Certaines situations l’exigent (pierre-feuille-ciseaux : uniforme 1/3) ; une politique tirée de $q$ par ε-greedy ne l’apprend pas explicitement.`],
+      ['rl-pi', 'gpi', R`Qu’est-ce que l’itération de politique généralisée, et pourquoi sa stabilisation donne-t-elle l’optimum ?`, R`Entrelacer évaluation partielle et amélioration gloutonne, sans attendre une évaluation exacte. Si les deux se stabilisent, $v=v^\pi$ et $\pi$ est gloutonne pour $v$ : $v$ vérifie l’équation d’optimalité de Bellman, donc $v=v^*$. Policy iteration et value iteration en sont les deux extrêmes.`],
+      ['rl-pi', 'vi-vs-pi', R`Value iteration ou policy iteration : en quoi diffèrent-elles, et que décider ?`, R`VI : beaucoup de tours bon marché ($O(|S|^2|A|)$), politique implicite, convergence asymptotique. PI : peu de tours coûteux (évaluation complète), arrêt exact. Les deux donnent $v^*$. Petit système linéaire : PI ; grand espace ou approximation rapide : VI ou GPI tronquée.`],
+      ['rl-q', 'falaise', R`Falaise, ε-greedy à 0,1 : pourquoi q-learning longe-t-il le bord et SARSA s’en écarte-t-il ?`, R`q-learning évalue la politique gloutonne (cible avec le max), qui ne tombe jamais : le bord est optimal, mais l’agent qui explore y tombe parfois, d’où une moins bonne performance en ligne. SARSA évalue la politique ε-greedy qu’il suit, faux pas compris : le bord est dangereux, il prend le chemin sûr.`],
+      ['rl-q', 'biais-max', R`D’où vient le biais de maximisation, et quel exemple le montre ?`, R`$\mathbb E[\max_a\hat q]\ge\max_a\mathbb E[\hat q]$ : le max d’estimations bruitées choisit les erreurs positives. MDP A/B : gauche mène à des récompenses $\mathcal N(-0{,}1;1)$, mauvaises en moyenne, mais le max des estimations depuis B est positif au début, et le q-learning préfère gauche.`],
+      ['rl-q', 'double-q', R`Comment le double q-learning supprime-t-il le biais de maximisation ?`, R`Deux estimations apprises sur des échantillons différents : $Q_1$ choisit $\arg\max_aQ_1(a)$, $Q_2$ évalue cette action. L’erreur de $Q_2$ est indépendante du choix, donc $\mathbb E[Q_2(\arg\max Q_1)]=q$ ; on alterne les rôles. Le double DQN applique la même idée.`],
+      ['rl-explore', 'eps-thm', R`Que dit le théorème d’amélioration ε-greedy, et quelle hypothèse est indispensable ?`, R`La politique ε-greedy construite sur $q_\pi$ fait au moins aussi bien que $\pi$, à condition que $\pi$ soit elle-même ε-greedy (chaque action a au moins $\epsilon/m$, ce qui rend les poids de la preuve positifs). On peut donc améliorer en continuant d’explorer, mais on converge vers la meilleure politique ε-greedy.`],
     ],
 
     quiz: [

@@ -766,27 +766,32 @@
 
   // Banque « détails subtils » (fichiers qcm-<ch>.js) : chaque question garde sa dernière réponse dans le topic 'qd:<id>'
   // (synchronisé). Une série de 10 : d'abord les ratées, puis les jamais vues des notions lues, puis le reste, les plus anciennes d'abord.
-  const fineOf = chId => C.quiz.filter(q => q.fine && (!chId || C.sections[q.sec].ch === chId));
+  // Sélection = liste de chapitres (vide = tous) ; dans l'adresse : #quiz/details/slt+rl
+  const fineOf = chs => C.quiz.filter(q => q.fine && (!chs.length || chs.includes(C.sections[q.sec].ch)));
   const fineOk = q => { const t = T('qd:' + q.id); return !!(t && t.ok); };
-  function buildFine(chId, n) {
+  function buildFine(chs, n) {
     const rank = q => { const t = T('qd:' + q.id);
       if (t && !t.ok) return 0;
       if (!t) return isRead(q.sec) ? 1 : 2;
       return 3 + Math.min((Date.now() - (t.ts || 0)) / 864e5, 60) * -0.01; };
-    return shuffle(fineOf(chId).map(q => ({ q, r: rank(q) + Math.random() * 0.5 }))).sort((a, b) => a.r - b.r).slice(0, n).map(x => ({ ...x.q }));
+    return shuffle(fineOf(chs).map(q => ({ q, r: rank(q) + Math.random() * 0.5 }))).sort((a, b) => a.r - b.r).slice(0, n).map(x => ({ ...x.q }));
   }
-  function fineHeader(chId) {
-    const chs = spaceChs().filter(ch => fineOf(ch.id).length);
-    const chip = (id, label) => { const all = fineOf(id), ok = all.filter(fineOk).length;
-      return `<a class="chip${(chId || '') === (id || '') ? ' on' : ''}" href="#quiz/details${id ? '/' + id : ''}">${esc(label)} <span class="muted small">${ok}/${all.length}</span></a>`; };
-    return `<div class="chips fine-chips">${chip('', 'Tous les chapitres')}${chs.map(ch => chip(ch.id, ch.short || ch.title)).join('')}</div>`;
+  const fineHref = chs => '#quiz/details' + (chs.length ? '/' + chs.join('+') : '');
+  function fineHeader(chs) {
+    const avail = spaceChs().filter(ch => fineOf([ch.id]).length);
+    const count = list => { const all = fineOf(list); return `<span class="muted small">${all.filter(fineOk).length}/${all.length}</span>`; };
+    // Un clic ajoute ou retire le chapitre de la sélection (on garde l'ordre du cours)
+    const toggle = id => avail.map(c => c.id).filter(x => x === id ? !chs.includes(id) : chs.includes(x));
+    return `<div class="chips fine-chips"><a class="chip${chs.length ? '' : ' on'}" href="#quiz/details">Tous les chapitres ${count([])}</a>`
+      + avail.map(ch => `<a class="chip${chs.includes(ch.id) ? ' on' : ''}" href="${fineHref(toggle(ch.id))}" aria-pressed="${chs.includes(ch.id)}">${esc(ch.short || ch.title)} ${count([ch.id])}</a>`).join('')
+      + `</div><p class="muted small fine-hint">${chs.length > 1 ? `${chs.length} chapitres mélangés dans la série.` : 'Touche plusieurs chapitres pour les mélanger dans une même série.'}</p>`;
   }
   const quizTabs = fine => `<div class="tabs"><a class="${fine ? '' : 'active'}" href="#quiz">Série adaptative</a><a class="${fine ? 'active' : ''}" href="#quiz/details">Détails subtils</a></div>`;
 
   routes.quiz = (sec, arg) => {
     area = 'gram';
     const fine = sec === 'details';
-    const chSel = fine && arg && C.chapter(arg) ? arg : null;
+    const chSel = fine && arg ? [...new Set(String(arg).split('+'))].filter(id => C.chapter(id)) : [];
     const one = !fine && sec && C.sections[sec] ? sec : null;
     if (one) { currentSec = one; followSpace(one); }
     const pool = one ? [one] : readSecs();
@@ -889,7 +894,7 @@
         <p class="muted" style="margin-top:14px">${score >= items.length * 0.8 ? 'Solide. Pour aller au fond, explique une de ces notions au tuteur sans regarder tes notes.' : score >= items.length * 0.5 ? 'En bonne voie. Relis la fiche des notions ratées, puis refais une série.' : 'Reprends les fiches ci-dessous : relis l’idée en une phrase, puis les définitions, et recommence.'}</p>
         <table class="left"><tr><th>Notion</th><th>Score</th><th>Palier</th></tr>${rows}</table>
         <div class="row"><button class="btn" id="again">Nouvelle série</button>${weak.length ? `<a class="btn ghost" href="#course/${weak[0]}">Revoir : ${esc(C.sections[weak[0]].title)}</a>` : ''}${AI.hasKey() && (one || weak[0]) ? `<a class="btn ghost" href="#tutor/oral/${one || weak[0]}">L’expliquer au tuteur</a>` : ''}</div></div>`;
-      $('#again').onclick = () => { if (fine) return routes.quiz('details', chSel); items = rebuild(); i = 0; score = 0; Object.keys(per).forEach(k => delete per[k]); show(); };
+      $('#again').onclick = () => { if (fine) return routes.quiz('details', chSel.join('+')); items = rebuild(); i = 0; score = 0; Object.keys(per).forEach(k => delete per[k]); show(); };
     }
     if (items.length) show();
   };

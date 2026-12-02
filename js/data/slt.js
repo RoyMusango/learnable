@@ -94,7 +94,14 @@ En mots : $R(g)$ est la probabilité d’erreur sur un nouveau cas, $R_n(g)$ la 
 <div class="def"><b>Trois classifieurs à ne pas confondre</b> (l’étoile $^*$ marque un optimum ; $\arg\min$ renvoie le classifieur qui atteint le minimum)
 <ul><li>$g^*_{\mathcal H}=\arg\min_{g\in\mathcal H} R(g)$ : le meilleur de la classe, au sens du vrai risque (inconnu).</li>
 <li>$g^*_n=\arg\min_{g\in\mathcal H} R_n(g)$ : le meilleur sur les données. Le choisir, c’est la <b>minimisation du risque empirique</b> (ERM, <i>Empirical Risk Minimization</i>).</li>
-<li>$g^*=\arg\min_{g} R(g)$ sur <b>toutes</b> les fonctions possibles : le classifieur de <b>Bayes</b>, un oracle théorique, pas forcément dans $\mathcal H$.</li></ul></div>`,
+<li>$g^*=\arg\min_{g} R(g)$ sur <b>toutes</b> les fonctions possibles : le classifieur de <b>Bayes</b>, un oracle théorique, pas forcément dans $\mathcal H$.</li></ul></div>
+<h4>Savoir-faire : les trois classifieurs sur un exemple</h4>
+<p>Une classe de trois classifieurs, dont on connaîtrait (par miracle) les vrais risques, et un échantillon de $n=20$ clients :</p>
+<table><tr><th></th><th>$R(g)$ (inconnu)</th><th>$R_n(g)$ sur l’échantillon</th></tr>
+<tr><td>$g_1$</td><td>0,10</td><td>0,15</td></tr><tr><td>$g_2$</td><td>0,15</td><td>0,05</td></tr><tr><td>$g_3$</td><td>0,30</td><td>0,25</td></tr></table>
+<p>Le meilleur de la classe est $g^*_{\mathcal H}=g_1$ ; l’ERM choisit $g^*_n=g_2$, dont le vrai risque vaut 0,15. Si le classifieur de Bayes (hors de $\mathcal H$) a un risque de 0,08, on perd 0,02 par le choix de la classe (approximation) et 0,05 par le choix sur l’échantillon (estimation).</p>
+<ul><li><b>Pourquoi l’ERM se trompe ici</b> : à $n=20$, Hoeffding ne garantit chaque $R_n$ qu’à $\pm\sqrt{\ln(40)/40}\approx\pm0{,}30$ près ($\delta=0{,}05$). L’écart de 0,10 entre $g_1$ et $g_2$ sur l’échantillon n’est pas significatif.</li>
+<li><b>Que retenir</b> : un $R_n$ faible ne prouve rien tant qu’on ne sait pas sur combien d’exemples il est mesuré, ni parmi combien de candidats il a été choisi. C’est tout le programme du chapitre.</li></ul>`,
         notes: [
           { p: 14, t: 'On suppose que le jeu de données a été généré par une distrib de prob. L’espérance entre le vrai classifier h(X) et celui calculé par l’algo g(X) donne ce qu’on appelle le risque théorique. On ne connaît pas la vraie distrib statistique donc on ne peut pas calculer le vrai risque théorique. On calcule donc le risque empirique.', fix: 'Précision : c’est l’espérance de la perte ℓ(h(X), g(X)), pas l’espérance « entre » h et g.' },
           { p: 17, t: 'R = risque théorique (inconnu donc minimum théorique est inconnu mais pas forcément à 0).' },
@@ -115,7 +122,18 @@ $$\eta(x)\big(\mathbb 1[g^*(x)=1]-\mathbb 1[g(x)=1]\big)+(1-\eta(x))\big(\mathbb
 <li>Ce produit est $\ge 0$ : si $\eta(x)>\frac12$, $g^*(x)=1$ et la parenthèse vaut 0 ou 1 ; sinon les deux facteurs sont $\le 0$.</li></ol>
 <p>La preuve donne aussi le <b>risque de Bayes</b> :</p>
 $$R(g^*)=1-\mathbb E\big[\mathbb 1[\eta>\tfrac12]\,\eta+\mathbb 1[\eta\le\tfrac12](1-\eta)\big]=\mathbb E\big[\min(\eta(X),1-\eta(X))\big].$$
-<p class="muted">Intuition : là où $\eta(x)$ est proche de $1/2$, même l’oracle se trompe souvent. $R(g^*)=0$ seulement si $\eta\in\{0,1\}$ presque partout (pas de bruit).</p>`,
+<p class="muted">Intuition : là où $\eta(x)$ est proche de $1/2$, même l’oracle se trompe souvent. $R(g^*)=0$ seulement si $\eta\in\{0,1\}$ presque partout (pas de bruit).</p>
+<h4>Savoir-faire : un risque de Bayes calculé</h4>
+<p>Banque fictive : trois profils de clients, dont on connaîtrait la fréquence et la probabilité de défaut $\eta$ (ce qu’on n’a jamais en pratique).</p>
+<table><tr><th>Profil</th><th>$\mathbb P(X=x)$</th><th>$\eta(x)$</th><th>$g^*(x)$</th><th>Erreur de Bayes $\min(\eta,1-\eta)$</th></tr>
+<tr><td>A</td><td>0,5</td><td>0,05</td><td>0</td><td>0,05</td></tr>
+<tr><td>B</td><td>0,3</td><td>0,40</td><td>0</td><td>0,40</td></tr>
+<tr><td>C</td><td>0,2</td><td>0,90</td><td>1</td><td>0,10</td></tr></table>
+<p>$R(g^*)=0{,}5\times0{,}05+0{,}3\times0{,}40+0{,}2\times0{,}10=0{,}165$. Aucun classifieur, aussi riche soit-il, ne fera mieux que 16,5 % d’erreur : c’est le <b>bruit irréductible</b>. Le profil B en fournit l’essentiel (0,12), parce que $\eta$ y est proche de 1/2.</p>
+<p>Le classifieur « personne ne fera défaut » ($g\equiv0$) a un risque $0{,}025+0{,}12+0{,}2\times0{,}90=0{,}325$. Il ne diffère de Bayes que sur C, et son excès vaut $0{,}2\times|2\times0{,}9-1|=0{,}16$, exactement $0{,}325-0{,}165$.</p>
+<ul><li><b>Pourquoi l’excès vaut $|2\eta-1|$ là où l’on se trompe de côté</b> : on récolte l’erreur $\max(\eta,1-\eta)$ au lieu de $\min(\eta,1-\eta)$, et la différence vaut $|2\eta-1|$. Se tromper de côté là où $\eta\approx1/2$ coûte presque rien ; là où $\eta\approx0$ ou 1, cela coûte cher.</li>
+<li><b>Que décider si les erreurs n’ont pas le même coût</b> (prolongement, hors slides) : si accepter un mauvais client coûte $c_1$ et refuser un bon client coûte $c_0$, on prédit « défaut » quand $\eta(x)c_1>(1-\eta(x))c_0$, soit $\eta(x)>\frac{c_0}{c_0+c_1}$. Le seuil 1/2 n’est que le cas des coûts égaux (voir l’exemple des empreintes digitales en synthèse).</li>
+<li><b>Lien avec la suite</b> : $g^*$ est l’étalon de la décomposition du risque ; l’écart $R(g^*_{\mathcal H})-R(g^*)$ mesure ce que coûte le choix de la classe.</li></ul>`,
         notes: [
           { p: 19, t: 'Probabilité d’avoir la classe Y=1 quand on connaît l’état de X (cas où on n’a que 2 classes).' },
           { p: 21, t: 'g* minimise si on montre que pour tout g ≠ g*, la prob que g se trompe est ≥ celle que g* se trompe.', fix: 'Oui, et on le montre point par point (conditionnellement à X = x), puis on prend l’espérance.' },
@@ -131,6 +149,7 @@ $$R(g^*_n)-R(g^*)=\underbrace{R(g^*_{\mathcal H})-R(g^*)}_{\text{approximation}\
 <ul><li><b>Approximation</b> : ce que l’on perd en se limitant à la classe $\mathcal H$ (même le meilleur de la classe n’est pas l’oracle). Diminue quand $\mathcal H$ grandit.</li>
 <li><b>Estimation</b> : ce que l’on perd parce que $n$ est fini (on choisit sur l’échantillon, pas sur la vraie loi). Augmente quand $\mathcal H$ grandit : plus de candidats pour « coller » au hasard de l’échantillon.</li></ul>
 <p>C’est le compromis biais-variance vu sous l’angle du risque.</p>
+<p><b>Lien avec la suite du chapitre</b> : le terme d’approximation ne dépend pas des données ; aucune borne ne le contrôle, c’est un choix de modélisation (la classe $\mathcal H$). Le terme d’<b>estimation</b>, lui, est exactement ce que les inégalités de concentration vont borner : on montrera (fiche « union bound ») qu’avec probabilité au moins $1-\delta$ il vaut au plus $2\epsilon$, où $\epsilon$ dépend de $n$, de la complexité de $\mathcal H$ et de $\delta$.</p>
 <div class="def"><b>Les quatre questions de la théorie statistique de l’apprentissage</b>
 <ol><li>Apprendre à partir d’un échantillon fini, est-ce <b>faisable</b> ?</li><li>Quels concepts (quelles classes $\mathcal H$) peut-on apprendre ?</li><li>Combien de données $n$ faut-il ?</li><li>Quelles garanties sur l’erreur $\epsilon(n)$, c’est-à-dire l’erreur que l’on peut garantir <b>en fonction du nombre d’exemples $n$</b> : à quelle vitesse baisse-t-elle quand on ajoute des données ?</li></ol>
 Outil : le <b>PAC-learning</b> (<i>Probably Approximately Correct</i>) : avec probabilité au moins $1-\delta$ (« probably »), l’erreur est au plus $\epsilon$ (« approximately correct »).</div>`,
@@ -149,7 +168,15 @@ Outil : le <b>PAC-learning</b> (<i>Probably Approximately Correct</i>) : avec pr
 En mots : quelle que soit la précision $\epsilon$ demandée, la probabilité que la moyenne empirique soit à moins de $\epsilon$ de $\mu$ tend vers 1.<br>
 <b>Loi forte</b> (convergence presque sûre) : $\mathbb P[\lim_{n\to\infty}\hat\mu_n=\mu]=1$. En mots : la suite des moyennes finit par converger vers $\mu$, sauf sur des tirages de probabilité nulle.</div>
 <p>Ces résultats sont <b>asymptotiques</b> : ils décrivent $n\to\infty$, pas ce qui se passe avec 200 exemples. Le théorème central limite donne en plus l’ordre de grandeur de l’écart, $\mu\pm\sqrt{\mathrm{Var}(X)/n}$, mais toujours pour $n\to\infty$ et en dépendant de la variance (inconnue).</p>
-<p>On veut des garanties <b>non asymptotiques</b> (pour $n$ fini) et <b>indépendantes de la loi</b> : ce sont les inégalités de concentration.</p>`,
+<p>On veut des garanties <b>non asymptotiques</b> (pour $n$ fini) et <b>indépendantes de la loi</b> : ce sont les inégalités de concentration.</p>
+<h4>Comment lire : pourquoi « asymptotique » ne suffit pas</h4>
+<p>Dé équilibré, $n=100$ lancers. La variance d’un lancer vaut $\frac{91}6-3{,}5^2=\frac{35}{12}\approx2{,}92$, donc le TCL annonce un écart typique de $\sqrt{2{,}92/100}\approx0{,}17$ autour de 3,5. Utile, mais :</p>
+<ol><li>il faut connaître la variance ; pour un classifieur, la variance de l’indicatrice d’erreur vaut $R(g)(1-R(g))$, qui dépend du risque inconnu ;</li>
+<li>il ne dit pas à partir de quel $n$ l’approximation normale est fiable ;</li>
+<li>il donne un ordre de grandeur, pas une probabilité garantie.</li></ol>
+<p>Hoeffding remplace tout cela par une borne vraie pour <b>tout</b> $n$, en échange de deux hypothèses : variables i.i.d. et bornées.</p>
+<ul><li><b>Que décider</b> : la question d’apprentissage est « avec 200 exemples, à combien près suis-je, et avec quelle confiance ? ». Elle est non asymptotique : seule une inégalité de concentration y répond.</li>
+<li><b>Piège</b> : pour des données dépendantes (séries temporelles, clients d’un même ménage), l’hypothèse i.i.d. tombe et ces garanties ne s’appliquent pas telles quelles.</li></ul>`,
         notes: [
           { p: 28, t: 'Il faut imaginer que l’urne est infinie et qu’on n’a jamais accès à toutes les billes de l’urne.' },
           { p: 30, t: 'Théorème central limite = Loi des grands nombres. Il nous dit ce qui se passe quand n tend vers l’infini.', fix: 'À corriger : ce sont deux théorèmes différents. La LGN dit que μ̂n → μ. Le TCL dit comment l’écart se comporte : √n (μ̂n − μ) tend vers une loi normale N(0, Var X). Les deux sont asymptotiques, d’où l’intérêt de Hoeffding.' },
@@ -172,7 +199,15 @@ $$\mathbb P\big[|\hat\mu_n-\mu|>\epsilon\big]\le 2e^{-2n\epsilon^2}.$$</div>
 <p><b>La précision coûte cher, la confiance ne coûte presque rien</b> :</p>
 <ul><li>10 fois plus de confiance ($\delta'=\delta/10$) : $n'=n+\frac{1}{2\epsilon^2}\ln 10$, on ajoute seulement une constante $C(\epsilon)$.</li>
 <li>10 fois plus de précision ($\epsilon'=\epsilon/10$) : $n'=100\,n$.</li></ul>
-<p class="muted">Hoeffding est souvent pessimiste : pour une Bernoulli de paramètre 0,1, la moyenne converge bien plus vite que ce que la borne garantit (elle ignore la variance ; Bernstein en tient compte).</p>`,
+<p class="muted">Hoeffding est souvent pessimiste : pour une Bernoulli de paramètre 0,1, la moyenne converge bien plus vite que ce que la borne garantit (elle ignore la variance ; Bernstein en tient compte).</p>
+<h4>Savoir-faire : les trois versions sur un même cas</h4>
+<ul><li><b>Version 1</b> : $n=500$, $\epsilon=0{,}05$ : $2e^{-2\times500\times0{,}05^2}=2e^{-2{,}5}\approx0{,}16$. La garantie « à 5 points près » échoue avec probabilité au plus 16 %.</li>
+<li><b>Version 2</b> : pour $\epsilon=0{,}05$ et $\delta=0{,}05$, il faut $n\ge\frac{\ln40}{2\times0{,}0025}\approx738$.</li>
+<li><b>Version 3</b> : avec $n=500$ et $\delta=0{,}05$, on garantit $\epsilon=\sqrt{\ln(40)/1000}\approx0{,}061$.</li></ul>
+<p>C’est une seule égalité, $\delta=2e^{-2n\epsilon^2}$, lue en isolant tour à tour $\delta$, $n$ ou $\epsilon$.</p>
+<ul><li><b>Pourquoi la décroissance est exponentielle</b> : une variable bornée ne peut pas, à elle seule, déplacer beaucoup la moyenne. Pour que $\hat\mu_n$ s’écarte de $\epsilon$, il faut que beaucoup d’observations penchent du même côté, et la probabilité d’une telle coïncidence chute exponentiellement avec $n$.</li>
+<li><b>Ce qui fait tomber la borne</b> : des variables non bornées (un seul revenu énorme suffit à déplacer la moyenne), des données dépendantes, ou un $\epsilon$ choisi après avoir regardé les données. Pour des variables dans $[a,b]$, l’exposant devient $-2n\epsilon^2/(b-a)^2$.</li>
+<li><b>Que décider</b> : pour doubler la précision, quadrupler $n$ ; pour diviser $\delta$ par 10, ajouter seulement $\ln(10)/(2\epsilon^2)$ exemples.</li></ul>`,
         notes: [
           { p: 32, t: 'Les inégalités de concentration disent de quelle manière les valeurs sont concentrées autour de la valeur théorique, permettant donc de savoir à quel point une valeur empirique s’éloigne de la théorique. [La borne = ] prob de commettre une erreur : c’est logique que ça décroisse en n, plus on répète l’expérience plus on rentre dans les stats et plus l’empirique se rapproche du théorique.' },
         ],
@@ -185,7 +220,13 @@ $$\mathbb P\big[|\hat\mu_n-\mu|>\epsilon\big]\le 2e^{-2n\epsilon^2}.$$</div>
 <div class="thm"><b>Hoeffding pour un classifieur $g\in\mathcal H$ donné</b> :
 $$\mathbb P\big[|R(g)-R_n(g)|>\epsilon\big]\le 2e^{-2n\epsilon^2}\quad\forall\epsilon>0.$$</div>
 <p>Ce n’est <b>pas de l’apprentissage</b> : $g$ est fixé à l’avance, on <b>vérifie</b> seulement à quel point il approche le vrai $h$ (c’est le principe d’un ensemble de test).</p>
-<p><b>Données réelles (Breast Cancer)</b> : 100 répétitions de $|R(g)-R_n(g)|$ avec $n=205, 137, 68, 20$. Quand $n$ diminue, l’écart moyen change peu mais sa <b>variance augmente</b>. La queue de l’histogramme correspond à des échantillons <b>non représentatifs</b>.</p>`,
+<p><b>Données réelles (Breast Cancer)</b> : 100 répétitions de $|R(g)-R_n(g)|$ avec $n=205, 137, 68, 20$. Quand $n$ diminue, l’écart moyen change peu mais sa <b>variance augmente</b>. La queue de l’histogramme correspond à des échantillons <b>non représentatifs</b>.</p>
+<h4>Savoir-faire : l’intervalle de confiance d’un jeu de test</h4>
+<p>Un classifieur déjà entraîné fait 80 erreurs sur un jeu de test neuf de $n=1000$ exemples : $R_n(g)=0{,}08$. Avec $\delta=0{,}05$, la version 3 donne $\epsilon=\sqrt{\ln(2/0{,}05)/(2\times1000)}=\sqrt{3{,}689/2000}\approx0{,}043$. Avec probabilité au moins 95 % : $0{,}037\le R(g)\le0{,}123$.</p>
+<ul><li><b>Pourquoi c’est légitime</b> : $g$ a été fixé avant de tirer le jeu de test ; les indicatrices d’erreur $\mathbb 1[g(x_i)\neq y_i]$ sont i.i.d. et à valeurs dans $\{0,1\}$ : ce sont exactement les hypothèses de Hoeffding.</li>
+<li><b>Ce qui casse la garantie</b> : regarder le score de test pour choisir entre plusieurs modèles, ou pour régler un hyperparamètre. Le $g$ retenu dépend alors du jeu de test, et il faut payer le nombre de candidats (fiche suivante).</li>
+<li><b>Comment lire l’intervalle</b> : il est large (±4,3 points pour 1000 exemples), car Hoeffding ignore la variance, et il rétrécit en $1/\sqrt n$. Pour ±1 point, il faudrait $n=\ln(40)/(2\times0{,}01^2)\approx18\,400$ exemples.</li></ul>
+<div class="def"><b>Que décider</b> : un jeu de test ne sert qu’une fois, à la fin. Pour choisir un modèle, on utilise un jeu de validation, en sachant que le score du modèle retenu y est optimiste.</div>`,
         notes: [
           { p: 39, t: 'On va faire une analogie entre notre problème de classifier et le PAC-learning, dans l’exemple de billes rouges et vertes : vert = bien classifié, rouge = mal classifié. (Croquis : points x et o, frontières g et h.)' },
         ],
@@ -201,6 +242,18 @@ $$\mathbb P\big[|R(g)-R_n(g)|>\epsilon\big]\le 2e^{-2n\epsilon^2}\quad\forall\ep
 $$\mathbb P\big[|R(g)-R_n(g)|>\epsilon\big]\le\sum_{m=1}^M\mathbb P\big[|R(g_m)-R_n(g_m)|>\epsilon\big]\le 2Me^{-2n\epsilon^2}.$$</div>
 <p>C’est une <b>convergence uniforme</b> : avec probabilité $\ge 1-2Me^{-2n\epsilon^2}$, <b>tous</b> les $g_m$ vérifient $|R(g_m)-R_n(g_m)|\le\epsilon$.</p>
 <div class="thm"><b>Version 2</b> : $n\ge\dfrac1{2\epsilon^2}\ln\dfrac{2M}\delta$. &nbsp; <b>Version 3</b> : $\epsilon=\sqrt{\dfrac1{2n}\ln\dfrac{2M}\delta}=O\Big(\sqrt{\dfrac{\ln M}n}\Big)$.</div>
+<h4>Ce que la convergence uniforme garantit pour l’ERM</h4>
+<p>On sait maintenant que $R_n(g)$ est proche de $R(g)$ pour tous les $g$ à la fois. La vraie question est : <b>le classifieur choisi par l’ERM est-il presque aussi bon que le meilleur de la classe ?</b> Plaçons-nous sur l’événement « $|R(g)-R_n(g)|\le\epsilon$ pour tout $g\in\mathcal H$ », de probabilité au moins $1-\delta$. Alors :</p>
+$$R(g^*_n)\ \overset{(1)}{\le}\ R_n(g^*_n)+\epsilon\ \overset{(2)}{\le}\ R_n(g^*_{\mathcal H})+\epsilon\ \overset{(3)}{\le}\ R(g^*_{\mathcal H})+2\epsilon.$$
+<ol><li>convergence uniforme appliquée à $g^*_n$ (c’est là qu’il faut le « pour tout » : $g^*_n$ dépend des données) ;</li>
+<li>définition de l’ERM : $g^*_n$ minimise $R_n$ dans $\mathcal H$, donc $R_n(g^*_n)\le R_n(g)$ pour tout $g\in\mathcal H$, en particulier pour $g^*_{\mathcal H}$ ;</li>
+<li>convergence uniforme appliquée à $g^*_{\mathcal H}$.</li></ol>
+<div class="thm"><b>Garantie de l’ERM (classe finie)</b> : avec probabilité au moins $1-\delta$,
+$$\underbrace{R(g^*_n)-R(g^*_{\mathcal H})}_{\text{terme d’estimation}}\ \le\ 2\epsilon=2\sqrt{\frac1{2n}\ln\frac{2M}\delta}.$$</div>
+<p>C’est le terme d’<b>estimation</b> de la décomposition : la théorie le borne, mais ne dit rien du terme d’approximation $R(g^*_{\mathcal H})-R(g^*)$. Exemple : $M=1000$, $n=2000$, $\delta=0{,}05$ donnent $\epsilon=\sqrt{\ln(40\,000)/4000}\approx0{,}051$ : avec 95 % de confiance, l’ERM perd au plus 10 points ($2\epsilon\approx0{,}10$) par rapport au meilleur des 1000 candidats.</p>
+<ul><li><b>Pourquoi un $\epsilon$ à chaque passage</b> : on passe deux fois entre vrai risque et risque empirique (pour $g^*_n$, puis pour $g^*_{\mathcal H}$), et chaque passage coûte au plus $\epsilon$.</li>
+<li><b>Pourquoi la borne pour un seul $g$ ne suffit pas</b> : l’étape (1) porte sur $g^*_n$, choisi après avoir vu les données. Hoeffding pour un $g$ fixé ne s’y applique pas ; la convergence uniforme, si.</li>
+<li><b>Question d’oral typique</b> : « Pourquoi la convergence uniforme implique-t-elle que l’ERM apprend ? » Réponse : ces trois inégalités, chacune justifiée.</li></ul>
 <ul><li>Mauvaises situations : $M$ grand (trop d’hypothèses), $n$ petit (trop peu de données).</li>
 <li>$M$ mesure la <b>complexité</b> de $\mathcal H$ ; le résultat ne dépend toujours pas de $P$.</li>
 <li>L’union bound est un pire cas : si les $g_m$ font les mêmes erreurs, elle surestime (si tous classent pareil, on devrait compter $M=1$).</li></ul>
@@ -226,7 +279,12 @@ Version 3 : $\epsilon\sim\sqrt{\ln m_{\mathcal H}(n)/n}$.</div>
 <tr><td>Rayons positifs $h(x)=\mathrm{sgn}(x-a)$ sur $\mathbb R$</td><td>$n+1$ (positions possibles de $a$)</td></tr>
 <tr><td>Intervalles positifs $[a,b]$ sur $\mathbb R$</td><td>$\binom{n+1}{2}+1=\frac12(n^2+n+2)$</td></tr>
 <tr><td>Ensembles convexes de $\mathbb R^2$</td><td>$2^n$ (points sur un cercle)</td></tr>
-<tr><td>Réseaux de neurones</td><td>difficile à compter : on le borne</td></tr></table>`,
+<tr><td>Réseaux de neurones</td><td>difficile à compter : on le borne</td></tr></table>
+<h4>Comment lire : polynomial contre exponentiel, en chiffres</h4>
+<p>Rayons positifs ($m_{\mathcal H}(n)=n+1$), $n=1000$, $\epsilon=0{,}1$ : $2\times1001\times e^{-2\times1000\times0{,}01}=2002\,e^{-20}\approx4\times10^{-6}$. La garantie est excellente, alors qu’il existe une infinité de seuils. Avec $m_{\mathcal H}(n)=2^n$ (ensembles convexes), le même calcul donne $2^{1001}e^{-20}\approx10^{293}$ : la borne ne dit rien.</p>
+<ul><li><b>Pourquoi on peut compter les dichotomies plutôt que les classifieurs</b> : deux classifieurs qui étiquettent pareil les $n$ points de l’échantillon ont le même $R_n$. L’union bound ne doit payer que les comportements distincts.</li>
+<li><b>Pourquoi les droites échouent sur 4 points</b> : les deux étiquetages en « XOR » (points diagonalement opposés de même signe) demandent de séparer deux paires croisées, ce qu’aucune droite ne fait. Pour $n$ points en position générale, les droites du plan réalisent $m_{\mathcal H}(n)=n^2-n+2$ dichotomies : 8 pour 3 points, 14 pour 4, 92 pour 10, contre $2^{10}=1024$.</li>
+<li><b>Que retenir</b> : ce qui rend une classe apprenable, ce n’est ni sa taille ni son nombre de paramètres, c’est le nombre d’étiquetages qu’elle sait produire sur $n$ points.</li></ul>`,
         notes: [
           { p: 55, t: 'Il existe une infinité de classifiers possibles, l’idée ici est de se poser la question : étant donné cet ensemble de points, combien de configurations différentes existe-t-il ? 2 points : soit ils sont tous « x », soit tous « o », soit l’un est « x » et l’autre « o » (2 configurations pour ce cas, x-o et o-x). Au total 2² = 4 configurations différentes.' },
           { p: 56, t: 'Dichotomies = # de configurations.', fix: 'Une dichotomie est une configuration (un étiquetage) ; le nombre de dichotomies est |H(x1, …, xn)|.' },
@@ -245,7 +303,15 @@ Version 3 : $\epsilon\sim\sqrt{\ln m_{\mathcal H}(n)/n}$.</div>
 <div class="thm"><b>Point de rupture et apprentissage</b>
 <ul><li>Pas de point de rupture : $m_{\mathcal H}(k)=2^k$ pour tout $k$.</li>
 <li>Un point de rupture existe : $m_{\mathcal H}(k)<2^k$, et on va montrer que $m_{\mathcal H}(n)$ devient <b>polynomial</b> : l’apprentissage est possible.</li></ul></div>
-<p>Le point de rupture est un <b>seul nombre</b> qui caractérise $\mathcal H$, plus facile à manipuler que $m_{\mathcal H}$.</p>`,
+<p>Le point de rupture est un <b>seul nombre</b> qui caractérise $\mathcal H$, plus facile à manipuler que $m_{\mathcal H}$.</p>
+<h4>Savoir-faire : trouver le point de rupture en exhibant l’étiquetage impossible</h4>
+<table><tr><th>Classe</th><th>Pulvérise</th><th>Pourquoi ça casse au point suivant</th><th>Point de rupture</th><th>$m_{\mathcal H}(k)$ contre $2^k$</th></tr>
+<tr><td>Rayons positifs $\mathrm{sgn}(x-a)$</td><td>1 point</td><td>$x_1\lt x_2$ étiquetés $(+,-)$ : un rayon positif contient tout ce qui est à droite d’un point positif</td><td>2</td><td>$3\lt4$</td></tr>
+<tr><td>Intervalles positifs</td><td>2 points</td><td>$(+,-,+)$ : un intervalle qui contient $x_1$ et $x_3$ contient aussi $x_2$</td><td>3</td><td>$7\lt8$</td></tr>
+<tr><td>Droites du plan</td><td>3 points non alignés</td><td>4 points : soit en position convexe (le XOR échoue), soit l’un est dans le triangle des trois autres (il ne peut pas être seul de son signe)</td><td>4</td><td>$14\lt16$</td></tr>
+<tr><td>Convexes du plan</td><td>tout ensemble de points sur un cercle</td><td>rien ne casse</td><td>aucun</td><td>$2^k$</td></tr></table>
+<ul><li><b>Pourquoi deux cas pour les droites</b> : « aucun ensemble de 4 points n’est pulvérisé » oblige à couvrir toutes les configurations en position générale, et il n’y en a que deux types.</li>
+<li><b>À retenir pour l’oral</b> : une pulvérisation se prouve avec <b>un</b> exemple ; un point de rupture se prouve avec un argument valable pour <b>toute</b> configuration.</li></ul>`,
         notes: [
           { p: 67, t: 'n points can be shattered if we can generate all the different configurations with linear classifiers.', fix: 'Vrai pour n’importe quelle classe H, pas seulement les linéaires : n points sont pulvérisés si H génère toutes les configurations sur ces n points.' },
         ],
@@ -263,7 +329,19 @@ $$B(n,k)\le B(n-1,k)+B(n-1,k-1),\qquad B(n,1)=1,\quad B(1,k)=2\ (k\ge2).$$
 <div class="thm"><b>Lemme de Sauer (1972)</b>. Si $\mathcal H$ a un point de rupture $k<\infty$ :
 $$m_{\mathcal H}(n)\le B(n,k)\le\sum_{i=0}^{k-1}\binom ni=O(n^{k-1}).$$</div>
 <p><b>Preuve par récurrence</b> : vrai pour $n=1$ ; on suppose vrai en $n-1$, on injecte dans la récurrence, on sort le terme $i=0$, on décale l’indice de la seconde somme et on utilise Pascal $\binom ni=\binom{n-1}i+\binom{n-1}{i-1}$.</p>
-<p class="muted">Pascal « avec ou sans moi » : choisir $i$ personnes parmi $n$, c’est soit me prendre ($\binom{n-1}{i-1}$ façons), soit pas ($\binom{n-1}{i}$).</p>`,
+<p class="muted">Pascal « avec ou sans moi » : choisir $i$ personnes parmi $n$, c’est soit me prendre ($\binom{n-1}{i-1}$ façons), soit pas ($\binom{n-1}{i}$).</p>
+<h4>Savoir-faire : la récurrence en chiffres</h4>
+<p>Bornes obtenues avec $B(n,k)\le B(n-1,k)+B(n-1,k-1)$, $B(n,1)=1$ et $B(1,k)=2$. Elles coïncident ici avec la somme de Sauer $\sum_{i\lt k}\binom ni$ :</p>
+<table><tr><th>$n$</th><th>$k=2$</th><th>$k=3$</th><th>$k=4$</th><th>$2^n$</th></tr>
+<tr><td>1</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>2</td><td>3</td><td>4</td><td>4</td><td>4</td></tr>
+<tr><td>3</td><td>4</td><td>7</td><td>8</td><td>8</td></tr>
+<tr><td>4</td><td>5</td><td>11</td><td>15</td><td>16</td></tr>
+<tr><td>5</td><td>6</td><td>16</td><td>26</td><td>32</td></tr></table>
+<p><b>Comment lire le tableau</b> : chaque case est la somme de la case au-dessus et de celle au-dessus à gauche (Pascal), par exemple $B(5,3)\le11+5=16$. À $k$ fixé, une colonne croît comme un polynôme de degré $k-1$ ($n+1$, puis environ $n^2/2$, puis $n^3/6$), alors que $2^n$ double à chaque ligne.</p>
+<ul><li><b>Pourquoi c’est le pivot du chapitre</b> : un seul point de rupture, même grand, transforme $2^n$ en polynôme ; dans $2m_{\mathcal H}(n)e^{-2n\epsilon^2}$, l’exponentielle finit alors par gagner.</li>
+<li><b>Comparaison</b> : droites du plan ($k=4$), $n=10$ : Sauer donne $1+10+45+120=176$, la vraie valeur est 92, et $2^{10}=1024$. Sauer majore pour <b>toute</b> classe de point de rupture 4, d’où l’écart.</li>
+<li><b>Piège</b> : $B(n,k)$ est un maximum sur des tableaux abstraits de signes ; il ignore la géométrie de $\mathcal X$. C’est précisément ce qui le rend universel.</li></ul>`,
         notes: [],
       },
       {
@@ -284,7 +362,16 @@ Preuve : $\sum_{i\le d}\binom ni\le\sum_{i\le d}\binom ni(\frac nd)^{d-i}\le(\fr
 <div class="thm"><b>Hoeffding pour $\mathcal H$ infini avec la dimension VC</b>
 $$\mathbb P\big[\exists g\in\mathcal H,\ |R(g)-R_n(g)|>\epsilon\big]\le 2\Big(\frac{en}{d_{VC}}\Big)^{d_{VC}}e^{-2n\epsilon^2}=\delta,$$
 $$\epsilon=\sqrt{\frac1{2n}\ln\frac{2(en/d_{VC})^{d_{VC}}}{\delta}}\sim\sqrt{\frac{d_{VC}\ln n}{n}}.$$</div>
-<p>Le terme $n^{d_{VC}}e^{-n}$ finit toujours par décroître, mais d’autant plus tard que $d_{VC}$ est grand ; tant que la borne dépasse 1 elle ne dit rien. Tant que $d_{VC}$ est <b>fini</b>, l’apprentissage est possible.</p>`,
+<p>Le terme $n^{d_{VC}}e^{-n}$ finit toujours par décroître, mais d’autant plus tard que $d_{VC}$ est grand ; tant que la borne dépasse 1 elle ne dit rien. Tant que $d_{VC}$ est <b>fini</b>, l’apprentissage est possible.</p>
+<h4>La borne de généralisation et le surapprentissage</h4>
+<p>Écrite pour toute la classe, la borne VC dit : avec probabilité au moins $1-\delta$, <b>pour tout</b> $g\in\mathcal H$,</p>
+$$R(g)\ \le\ \underbrace{R_n(g)}_{\text{erreur d’entraînement}}+\underbrace{\sqrt{\frac1{2n}\ln\frac{2(en/d_{VC})^{d_{VC}}}{\delta}}}_{\text{pénalité de complexité }\epsilon(n,\,d_{VC},\,\delta)}.$$
+<ul><li><b>Comment la lire</b> : l’erreur réelle vaut au plus l’erreur mesurée sur les données, plus un terme qui grandit avec la capacité de la classe ($d_{VC}$) et diminue avec $n$, environ comme $\sqrt{d_{VC}\ln n/n}$.</li>
+<li><b>Le surapprentissage dans la formule</b> : une classe plus riche fait baisser $R_n(g^*_n)$ (elle colle mieux aux données) mais fait monter la pénalité. Une erreur d’entraînement nulle ne garantit rien si la pénalité est grande : le mémoriseur a $R_n=0$ et $d_{VC}=\infty$.</li>
+<li><b>Que décider</b> : choisir la classe qui minimise la <b>somme</b> des deux termes, pas l’erreur d’entraînement seule. C’est l’idée de la minimisation du risque structurel de Vapnik : emboîter des classes de $d_{VC}$ croissante et prendre le meilleur compromis.</li></ul>
+<table><tr><th>$d_{VC}$</th><th>3</th><th>10</th><th>30</th></tr><tr><td>Pénalité $\epsilon$ ($n=1000$, $\delta=0{,}05$)</td><td>0,11</td><td>0,17</td><td>0,26</td></tr></table>
+<p>Comme pour une classe finie (fiche « union bound »), l’ERM vérifie alors $R(g^*_n)\le R(g^*_{\mathcal H})+2\epsilon$ : le terme d’estimation décroît comme $\sqrt{d_{VC}\ln n/n}$.</p>
+<p class="muted">Ces bornes sont lâches : elles servent à comprendre et à comparer des classes, pas à prédire l’erreur de test d’un modèle réel. Celle-ci s’estime sur un jeu de validation ou de test (fiche « un classifieur fixé »).</p>`,
         notes: [],
       },
       {
@@ -301,6 +388,12 @@ $$\epsilon=\sqrt{\frac1{2n}\ln\frac{2(en/d_{VC})^{d_{VC}}}{\delta}}\sim\sqrt{\fr
 <p>Vitesses : apprentissage <b>agnostique</b> ($R(g_{\mathcal H})\ge0$) : $\epsilon=O(1/\sqrt n)$ (à un $\ln n$ près avec la VC) ; <b>réalisable</b> ($R(g_{\mathcal H})=0$) : $\epsilon=O(1/n)$.</p>
 <p>Développements récents : hypothèses de régularité sur la fonction de régression (Lipschitz), conditions sur la densité et le bruit, bornes <b>inférieures</b>, autres cadres comme l’<b>apprentissage actif</b>.</p>
 <p><b>Choix de la perte</b> : il dépend de l’application. Empreintes digitales : au supermarché, un faux rejet (client fidèle refusé) coûte cher et un faux accepté peu ; à la CIA, c’est l’inverse. La perte 0/1 symétrique n’est pas toujours la bonne.</p>
+<div class="def"><b>Le fil du chapitre en cinq étapes</b> (à savoir dérouler à l’oral)
+<ol><li>On veut $R(g^*_n)$ proche de $R(g^*)$ ; l’écart se coupe en approximation (choix de $\mathcal H$) et estimation (données finies).</li>
+<li>Pour un $g$ fixé, Hoeffding : $R_n(g)$ se concentre autour de $R(g)$, à $\sqrt{\ln(2/\delta)/(2n)}$ près.</li>
+<li>L’algorithme choisit $g$ après les données : il faut la convergence uniforme ; union bound sur $M$ hypothèses, puis $R(g^*_n)\le R(g^*_{\mathcal H})+2\epsilon$.</li>
+<li>$\mathcal H$ infinie : on compte les dichotomies $m_{\mathcal H}(n)$ ; un point de rupture la rend polynomiale (Sauer).</li>
+<li>Dimension VC : $\epsilon\sim\sqrt{d_{VC}\ln n/n}$, et $R\le R_n+\text{pénalité}$ traduit le compromis entre complexité et données.</li></ol></div>
 <p class="muted">Références : Valiant 1984 ; Bousquet, Boucheron, Lugosi 2004 ; Abu-Mostafa, <i>Learning from Data</i> 2012 ; Vapnik 2013 ; Shalev-Shwartz et Ben-David 2014.</p>`,
         notes: [],
       },
@@ -379,6 +472,15 @@ $$\epsilon=\sqrt{\frac1{2n}\ln\frac{2(en/d_{VC})^{d_{VC}}}{\delta}}\sim\sqrt{\fr
       ['slt-summary', 'vitesses', R`Vitesses de convergence agnostique vs réalisable ?`, R`Agnostique : $\epsilon=O(1/\sqrt n)$. Réalisable : $\epsilon=O(1/n)$.`],
       ['slt-summary', 'complexites', R`Cite 4 mesures de complexité d’une classe d’hypothèses.`, R`Dimension VC (indépendante de la loi), entropie VC (dépend de la loi), moyennes de Rademacher (capacité à classer du bruit), nombres de recouvrement.`],
       ['slt-summary', 'perte', R`Exemple des empreintes digitales : que montre-t-il ?`, R`Le coût des erreurs dépend de l’application : au supermarché un faux rejet coûte cher, à la CIA c’est un faux accepté. La perte doit refléter ces coûts.`],
+      ['slt-decomp', 'estim-borne', R`Quel terme de la décomposition du risque la théorie sait-elle borner, et par quoi ?`, R`Le terme d’estimation $R(g^*_n)-R(g^*_{\mathcal H})$ : au plus $2\epsilon$ avec probabilité $1-\delta$ (convergence uniforme). L’approximation $R(g^*_{\mathcal H})-R(g^*)$ dépend du choix de $\mathcal H$ et aucune borne ne la contrôle.`],
+      ['slt-oneclf', 'test-une-fois', R`Pourquoi un jeu de test ne sert-il qu’une fois ?`, R`Hoeffding exige que $g$ soit fixé avant de tirer les données. Si l’on choisit un modèle ou un hyperparamètre d’après le score de test, $g$ dépend du test : il faut payer le nombre de candidats (union bound) et le score devient optimiste.`],
+      ['slt-finite', 'erm-2eps', R`Pourquoi la convergence uniforme garantit-elle que l’ERM apprend ?`, R`Si $|R-R_n|\le\epsilon$ pour tout $g$ : $R(g^*_n)\le R_n(g^*_n)+\epsilon$ (uniforme, car $g^*_n$ dépend des données) $\le R_n(g^*_{\mathcal H})+\epsilon$ (définition de l’ERM) $\le R(g^*_{\mathcal H})+2\epsilon$. Donc l’ERM est au plus $2\epsilon$ moins bon que le meilleur de la classe.`],
+      ['slt-shatter', 'rupture-preuve', R`Comment prouve-t-on qu’un $k$ est un point de rupture, et qu’un ensemble est pulvérisé ?`, R`Pulvérisé : un exemple de $k$ points et les $2^k$ étiquetages réalisés. Point de rupture : un argument pour TOUTE configuration de $k$ points (droites : position convexe, XOR impossible ; ou un point dans le triangle des autres, il ne peut pas être seul de son signe).`],
+      ['slt-vc', 'borne-gen', R`Comment lire $R(g)\le R_n(g)+\epsilon(n,d_{VC},\delta)$ ?`, R`Erreur réelle ≤ erreur d’entraînement + pénalité de complexité en $\sqrt{d_{VC}\ln n/n}$, pour tous les $g$ à la fois, avec probabilité $1-\delta$. Classe riche : $R_n$ baisse, pénalité monte. Le surapprentissage, c’est un $R_n$ petit avec une grosse pénalité.`],
+      ['slt-vc', 'srm', R`Deux classes : la seconde a une erreur d’entraînement plus faible mais une dimension VC bien plus grande. Que décider ?`, R`Comparer la somme $R_n+\epsilon(n,d_{VC},\delta)$, pas $R_n$ seul (minimisation du risque structurel). En pratique, trancher avec un jeu de validation : les bornes VC sont lâches et servent surtout à comprendre le compromis.`],
+      ['slt-risk', 'erm-trompe', R`Pourquoi l’ERM peut-il choisir un classifieur moins bon que le meilleur de la classe ?`, R`$R_n$ est aléatoire : sur un petit échantillon, un candidat peut paraître meilleur par chance (à $n=20$, Hoeffding ne garantit $R_n$ qu’à ±0,30). L’écart $R(g^*_n)-R(g^*_{\mathcal H})$ est le terme d’estimation, que le chapitre apprend à borner.`],
+      ['slt-bayes', 'cout-asym', R`Si refuser un bon client coûte $c_0$ et accepter un mauvais coûte $c_1$, quel seuil remplace 1/2 ?`, R`On prédit « défaut » quand $\eta(x)c_1>(1-\eta(x))c_0$, soit $\eta(x)>c_0/(c_0+c_1)$. Le seuil 1/2 correspond à des coûts égaux.`],
+      ['slt-hoeffding', 'casse', R`Qu’est-ce qui fait tomber la garantie de Hoeffding ?`, R`Des variables non bornées, des données dépendantes (non i.i.d.), ou un $\epsilon$ (ou un $g$) choisi après avoir vu les données. Pour des variables dans $[a,b]$, l’exposant devient $-2n\epsilon^2/(b-a)^2$.`],
     ],
 
     quiz: [
