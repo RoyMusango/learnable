@@ -19,6 +19,14 @@
       (ch.quiz || []).forEach(([sec, q, opts, a, expl], i) => this.quiz.push({ id: `${ch.id}:q${i + 1}`, sec, q, opts, a, expl }));
       for (const [sec, list] of Object.entries(ch.gens || {})) this.gens[sec] = (this.gens[sec] || []).concat(list);
     },
+    // Banque « détails subtils » d'un chapitre (fichiers qcm-<id>.js) : ids <ch>:d1, d2… distincts des QCM du chapitre,
+    // pour ne pas décaler leur progression. Toujours ajouter les nouvelles questions EN FIN de liste.
+    addQuiz(chId, list) {
+      list.forEach(([sec, q, opts, a, expl], i) => {
+        if (!this.sections[sec]) throw new Error(`QCM détails ${chId}:d${i + 1} : notion inconnue ${sec}`);
+        this.quiz.push({ id: `${chId}:d${i + 1}`, sec, q, opts, a, expl, fine: true });
+      });
+    },
     chapter(id) { return this.chapters.find(c => c.id === id); },
     secOf(id) { return this.sections[id]; },
     // Texte brut d'une section (contexte pour le tuteur IA)

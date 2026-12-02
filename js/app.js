@@ -764,16 +764,42 @@
   const decimalsFor = tol => tol >= 1 || tol === 0 ? 0 : Math.min(4, Math.ceil(-Math.log10(tol)));
   const parseNum = s => { const x = parseFloat(String(s).replace(/\s/g, '').replace(',', '.').replace(/[%a-zA-Z]+$/, '')); return isNaN(x) ? null : x; };
 
-  routes.quiz = (sec) => {
+  // Banque « détails subtils » (fichiers qcm-<ch>.js) : chaque question garde sa dernière réponse dans le topic 'qd:<id>'
+  // (synchronisé). Une série de 10 : d'abord les ratées, puis les jamais vues des notions lues, puis le reste, les plus anciennes d'abord.
+  const fineOf = chId => C.quiz.filter(q => q.fine && (!chId || C.sections[q.sec].ch === chId));
+  const fineOk = q => { const t = T('qd:' + q.id); return !!(t && t.ok); };
+  function buildFine(chId, n) {
+    const rank = q => { const t = T('qd:' + q.id);
+      if (t && !t.ok) return 0;
+      if (!t) return isRead(q.sec) ? 1 : 2;
+      return 3 + Math.min((Date.now() - (t.ts || 0)) / 864e5, 60) * -0.01; };
+    return shuffle(fineOf(chId).map(q => ({ q, r: rank(q) + Math.random() * 0.5 }))).sort((a, b) => a.r - b.r).slice(0, n).map(x => ({ ...x.q }));
+  }
+  function fineHeader(chId) {
+    const chs = spaceChs().filter(ch => fineOf(ch.id).length);
+    const chip = (id, label) => { const all = fineOf(id), ok = all.filter(fineOk).length;
+      return `<a class="chip${(chId || '') === (id || '') ? ' on' : ''}" href="#quiz/details${id ? '/' + id : ''}">${esc(label)} <span class="muted small">${ok}/${all.length}</span></a>`; };
+    return `<div class="chips fine-chips">${chip('', 'Tous les chapitres')}${chs.map(ch => chip(ch.id, ch.short || ch.title)).join('')}</div>`;
+  }
+  const quizTabs = fine => `<div class="tabs"><a class="${fine ? '' : 'active'}" href="#quiz">Série adaptative</a><a class="${fine ? 'active' : ''}" href="#quiz/details">Détails subtils</a></div>`;
+
+  routes.quiz = (sec, arg) => {
     area = 'gram';
-    const one = sec && C.sections[sec] ? sec : null;
+    const fine = sec === 'details';
+    const chSel = fine && arg && C.chapter(arg) ? arg : null;
+    const one = !fine && sec && C.sections[sec] ? sec : null;
     if (one) { currentSec = one; followSpace(one); }
     const pool = one ? [one] : readSecs();
-    view.innerHTML = (one ? backLink('#course/' + one, C.sections[one].title) : '') + head('Appliquer', one ? esc(C.sections[one].title) : esc(N.quiz), one ? 'Six exercices sur cette notion. Le calcul et le raisonnement révèlent ce que la lecture laisse croire acquis.' : 'Une série sur tes notions lues, en priorité les plus fragiles. Chaque réponse ajuste ta maîtrise.')
+    const fineAll = fine ? fineOf(chSel) : [];
+    view.innerHTML = (one ? backLink('#course/' + one, C.sections[one].title) : '')
+      + (fine ? head('Appliquer', 'Détails subtils', `La banque des pièges : hypothèses oubliées, facteurs 2, sens des inégalités, cas limites, chiffres des slides. ${fineAll.filter(fineOk).length} sur ${fineAll.length} réussies à leur dernier passage ; chaque série commence par celles que tu as ratées.`)
+        : head('Appliquer', one ? esc(C.sections[one].title) : esc(N.quiz), one ? 'Six exercices sur cette notion. Le calcul et le raisonnement révèlent ce que la lecture laisse croire acquis.' : 'Une série sur tes notions lues, en priorité les plus fragiles. Chaque réponse ajuste ta maîtrise.'))
+      + (one ? '' : quizTabs(fine)) + (fine ? fineHeader(chSel) : '')
       + `<div class="quiz-tools">${one && AI.hasKey() ? '<button class="btn quiet small" id="aiQ">' + icon('bulb') + ' Nouvelles questions IA</button>' : ''}</div><div class="trainer" id="qz"></div>`;
     const box = $('#qz');
-    if (!pool.length) { box.innerHTML = `<div class="done-box"><h2>Aucune notion lue pour l’instant</h2><p class="muted">Commence par la <a class="link" href="#today">notion du jour</a> : les exercices porteront sur ce que tu as compris.</p></div>`; return; }
-    let items = buildQuiz(pool, one ? 6 : 8), i = 0, score = 0, answered = false;
+    if (!fine && !pool.length) { box.innerHTML = `<div class="done-box"><h2>Aucune notion lue pour l’instant</h2><p class="muted">Commence par la <a class="link" href="#today">notion du jour</a> : les exercices porteront sur ce que tu as compris. La banque des <a class="link" href="#quiz/details">détails subtils</a> est ouverte à tout moment.</p></div>`; return; }
+    const rebuild = () => fine ? buildFine(chSel, 10) : buildQuiz(pool, one ? 6 : 8);
+    let items = rebuild(), i = 0, score = 0, answered = false;
     const per = {};
     if (!items.length) { box.innerHTML = `<div class="done-box"><p class="muted">Pas encore d’exercice pour cette notion. ${AI.hasKey() ? 'Génère des questions avec l’IA ci-dessus.' : ''}</p></div>`; }
     const aiBtn = $('#aiQ');
@@ -795,7 +821,7 @@
       const it = items[i], s = C.sections[it.sec];
       const order = it.opts ? (it.keepOrder ? it.opts.map((_, k) => k) : shuffle(it.opts.map((_, k) => k))) : null;
       box.innerHTML = `<div class="meta"><span>Exercice</span><div class="meter"><i style="width:${i / items.length * 100}%"></i></div><span>${i + 1} / ${items.length}</span></div>
-        <span class="eyebrow accent">${esc(chOf(it.sec).short)} · ${esc(s.title)}${it.ai ? ' · IA' : ''}</span>
+        <span class="eyebrow accent">${esc(chOf(it.sec).short)} · ${esc(s.title)}${it.ai ? ' · IA' : ''}${it.fine ? ' · Détail' : ''}</span>
         <div class="q-text">${it.q}</div>${notationsToggle(it.q + ' ' + (it.opts || []).join(' '), it.sec)}
         ${order ? `<div class="opts-col">${order.map(k => `<button class="opt" data-k="${k}">${it.opts[k]}</button>`).join('')}</div>` : `
         <div class="answer-row"><input id="qIn" inputmode="decimal" autocomplete="off" placeholder="Ta réponse${it.unit ? ' (' + esc(it.unit) + ')' : ''}"><button class="btn" id="qCheck">Vérifier</button></div>
@@ -822,6 +848,7 @@
       if (ok) score++;
       (per[it.sec] = per[it.sec] || { n: 0, ok: 0 }).n++; if (ok) per[it.sec].ok++;
       Store.recordTopic(it.sec, ok);
+      if (it.fine) setT('qd:' + it.id, { ok: ok ? 1 : 0, n: ((T('qd:' + it.id) || {}).n || 0) + 1 });
       if (btn) { btn.classList.add(ok ? 'good' : 'bad'); if (!ok) $$('.opt', box).find(b => +b.dataset.k === it.a).classList.add('good'); }
       $$('.opt', box).forEach(b => b.disabled = true);
       $('#qRes').innerHTML = `<div class="feedback"><span class="verdict ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'x')} ${ok ? 'Correct' : 'Pas tout à fait'}</span>
@@ -862,7 +889,7 @@
         <p class="muted" style="margin-top:14px">${score >= items.length * 0.8 ? 'Solide. Pour aller au fond, explique une de ces notions au tuteur sans regarder tes notes.' : score >= items.length * 0.5 ? 'En bonne voie. Relis la fiche des notions ratées, puis refais une série.' : 'Reprends les fiches ci-dessous : relis l’idée en une phrase, puis les définitions, et recommence.'}</p>
         <table class="left"><tr><th>Notion</th><th>Score</th><th>Palier</th></tr>${rows}</table>
         <div class="row"><button class="btn" id="again">Nouvelle série</button>${weak.length ? `<a class="btn ghost" href="#course/${weak[0]}">Revoir : ${esc(C.sections[weak[0]].title)}</a>` : ''}${AI.hasKey() && (one || weak[0]) ? `<a class="btn ghost" href="#tutor/oral/${one || weak[0]}">L’expliquer au tuteur</a>` : ''}</div></div>`;
-      $('#again').onclick = () => { items = buildQuiz(pool, one ? 6 : 8); i = 0; score = 0; Object.keys(per).forEach(k => delete per[k]); show(); };
+      $('#again').onclick = () => { if (fine) return routes.quiz('details', chSel); items = rebuild(); i = 0; score = 0; Object.keys(per).forEach(k => delete per[k]); show(); };
     }
     if (items.length) show();
   };
