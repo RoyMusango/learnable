@@ -80,7 +80,16 @@
     if (!window.renderMathInElement) return;
     mathObs.disconnect(); // le rendu modifie lui-même le DOM
     [view, $('#modalBox')].forEach(el => { try { renderMathInElement(el, MATH); } catch (e) { console.warn(e); } });
+    // Citations « slide 18 », « RL2 slide 51 »… : boutons qui montrent la slide sur place (js/slides.js)
+    [view, $('#modalBox')].forEach(el => { try { SLIDES.link(el, slideCtx); } catch (e) { console.warn(e); } });
     watchMath();
+  }
+  // Notion d'où vient un texte, pour savoir de quel PDF parle une citation : data-sec le plus proche, sinon la notion affichée
+  function slideCtx(el) {
+    const h = el.closest('[data-sec]');
+    if (h && C.sections[h.dataset.sec]) return h.dataset.sec;
+    if (currentSec) return currentSec;
+    return location.hash.slice(1).split('/').map(decodeURIComponent).find(x => C.sections[x]) || null;
   }
   watchMath();
 
@@ -671,6 +680,7 @@
         return;
       }
       const k = Store.card(cur.id), isNew = !k || !k.box, s = C.sections[cur.sec];
+      box.dataset.sec = cur.sec;
       const doneN = total - queue.length - 1;
       box.innerHTML = `
         <div class="meta"><span>${esc(chOf(cur.sec).short)}</span><div class="meter"><i style="width:${Math.min(100, doneN / Math.max(1, total) * 100)}%"></i></div><span>${isNew ? '<span class="tag new">Nouvelle</span>' : `${queue.length} restante${queue.length > 1 ? 's' : ''}`}</span></div>
@@ -730,7 +740,7 @@
       + `<div class="tabs"><a href="#cards">Révision</a><a class="active" href="#cards/all">Toutes les cartes</a></div>`
       + spaceChs().map(ch => `<details class="theme" ${activeChs().includes(ch.id) ? 'open' : ''}><summary><span class="name">${esc(ch.title)}</span><span class="muted small">${cardList().filter(c => C.sections[c.sec].ch === ch.id && (Store.card(c.id) || {}).box >= 3).length} / ${cardList().filter(c => C.sections[c.sec].ch === ch.id).length} acquises</span></summary>
         ${ch.sections.map(sec => `<div class="card-list"><h4>${secLink(sec)} ${isRead(sec) ? '' : '<span class="tag">à lire</span>'}</h4>
-          ${secCards(sec).map(c => { const k = Store.card(c.id); return `<details class="mini-card${c.mine ? ' mine' : ''}"><summary><span class="box-tag b${k ? Math.min(k.box, 4) : 0}" title="Boîte ${k ? k.box : 0}"></span>${c.mine ? '<span class="tag mine">Ajoutée par toi</span> ' : ''}${c.q}</summary><div class="card-a">${c.a}</div>${c.mine ? `<button class="link small" data-unc="${esc(c.id.slice(3))}">Retirer de mes cartes</button>` : ''}</details>`; }).join('')}</div>`).join('')}</details>`).join('');
+          ${secCards(sec).map(c => { const k = Store.card(c.id); return `<details class="mini-card${c.mine ? ' mine' : ''}" data-sec="${esc(c.sec)}"><summary><span class="box-tag b${k ? Math.min(k.box, 4) : 0}" title="Boîte ${k ? k.box : 0}"></span>${c.mine ? '<span class="tag mine">Ajoutée par toi</span> ' : ''}${c.q}</summary><div class="card-a">${c.a}</div>${c.mine ? `<button class="link small" data-unc="${esc(c.id.slice(3))}">Retirer de mes cartes</button>` : ''}</details>`; }).join('')}</div>`).join('')}</details>`).join('');
     $$('[data-unc]').forEach(b => b.onclick = () => { dropUserCard(b.dataset.unc); toast('Carte retirée de tes révisions.', 3000); allCards(); });
   }
 
@@ -824,6 +834,8 @@
       answered = false;
       if (i >= items.length) return finish();
       const it = items[i], s = C.sections[it.sec];
+      // la banque « détails subtils » du RL cite les PDF du dossier « Latest » (les fiches, les anciens)
+      box.dataset.sec = it.sec; box.dataset.slides = it.fine && s.ch === 'rl' ? 'latest' : '';
       const order = it.opts ? (it.keepOrder ? it.opts.map((_, k) => k) : shuffle(it.opts.map((_, k) => k))) : null;
       box.innerHTML = `<div class="meta"><span>Exercice</span><div class="meter"><i style="width:${i / items.length * 100}%"></i></div><span>${i + 1} / ${items.length}</span></div>
         <span class="eyebrow accent">${esc(chOf(it.sec).short)} · ${esc(s.title)}${it.ai ? ' · IA' : ''}${it.fine ? ' · Détail' : ''}</span>
@@ -958,7 +970,7 @@
       { href: '#tutor/ask/' + sec, label: 'Approfondir avec le tuteur' },
     ][lv];
     view.innerHTML = `<div class="sec-page">` + backLink('#course', ch.title) + `
-      <div class="page-head"><span class="eyebrow">${esc(ch.short)} · notion ${idx + 1} / ${ch.sections.length}${s.slides ? ` · slides ${esc(s.slides)}` : ''}</span><h1>${esc(s.title)}</h1></div>
+      <div class="page-head"><span class="eyebrow">${esc(ch.short)} · notion ${idx + 1} / ${ch.sections.length}${SLIDES.secButton(sec, esc)}</span><h1>${esc(s.title)}</h1></div>
       ${stageBar(sec, true)}
       <div class="idea"><span class="eyebrow">L’idée en une phrase</span><p>${esc(s.summary)}</p></div>
       ${notationsBox(sec, !read)}
